@@ -233,18 +233,7 @@
   <script>
     var LIBRIA_HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
     var LIBRIA_CDN = 'https://' + 'cdn.anilibria.top';
-
-    // Маршруты для AnimeVost: сначала прямой (для iPad/расширений), затем прокси для ПК
-    var VOST_ROUTES = [
-      { base: 'https://' + 'api.animevost.org/v1', proxy: '' },
-      { base: 'https://' + 'api.animevost.tv/v1', proxy: '' },
-      { base: 'https://' + 'api.animevost.org/v1', proxy: 'https://corsproxy.io?' },
-      { base: 'https://' + 'api.animevost.tv/v1', proxy: 'https://corsproxy.io?' },
-      { base: 'https://' + 'api.animevost.org/v1', proxy: 'https://codetabs.com' }
-    ];
-
     var activeLibriaHost = LIBRIA_HOSTS[0];
-    var activeVostRouteIndex = 0;
 
     var currentSource = 'libria';
     var tabLibria = document.getElementById('tabLibria');
@@ -331,7 +320,7 @@
       }
     }
 
-    // --- ЛОГИКА ANILIBERTY (БЕЗ ИЗМЕНЕНИЙ) ---
+    // --- ЛОГИКА ANILIBERTY (ДЛЯ IPAD) ---
     function libriaRequest(endpoint, onSuccess, onError) {
       function tryHost(hostIndex) {
         if (hostIndex >= LIBRIA_HOSTS.length) {
@@ -421,55 +410,82 @@
       });
     }
 
-    // --- ОБНОВЛЕННАЯ ЛОГИКА ANIMEVOST (С РЕЗЕРВНЫМИ ЗЕРКАЛАМИ И ПРОКСИ ДЛЯ ПК) ---
-    function vostRequest(endpoint, bodyData, onSuccess, onError) {
-      var order = [activeVostRouteIndex];
-      for (var i = 0; i < VOST_ROUTES.length; i++) {
-        if (i !== activeVostRouteIndex) {
-          order.push(i);
-        }
-      }
+    // --- ЛОГИКА ANIMEVOST (БЫСТРЫЕ GET-ЗАПРОСЫ + ПАРАЛЛЕЛЬНАЯ ГОНКА ДЛЯ ПК) ---
+    function vostGetFast(pathWithQuery, onSuccess, onError) {
+      var target1 = 'https://' + 'api.animevost.org/v1' + pathWithQuery;
+      var target2 = 'https://' + 'api.animevost.tv/v1' + pathWithQuery;
 
-      function tryRoute(step) {
-        if (step >= order.length) {
+      var urls = [
+        target1,
+        target2,
+        'https://corsproxy.io' + encodeURIComponent(target1),
+        'https://allorigins.win' + encodeURIComponent(target1),
+        'https://codetabs.com' + encodeURIComponent(target1)
+      ];
+
+      var finished = false;
+      var failedCount = 0;
+      var xhrs = [];
+
+      var safetyTimer = setTimeout(function() {
+        if (!finished) {
+          finished = true;
+          abortAll();
           onError();
-          return;
         }
-        var idx = order[step];
-        var route = VOST_ROUTES[idx];
-        var targetUrl = route.base + endpoint;
-        var finalUrl = route.proxy ? (route.proxy + encodeURIComponent(targetUrl)) : targetUrl;
+      }, 6500);
 
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', finalUrl, true);
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.timeout = 7000;
-
-        xhr.onreadystatechange = function() {
-          if (xhr.readyState === 4) {
-            if (xhr.status === 200 && xhr.responseText) {
-              try {
-                var parsed = JSON.parse(xhr.responseText);
-                activeVostRouteIndex = idx;
-                onSuccess(parsed);
-              } catch (e) {
-                tryRoute(step + 1);
-              }
-            } else {
-              tryRoute(step + 1);
-            }
-          }
-        };
-        xhr.ontimeout = function() { tryRoute(step + 1); };
-        xhr.onerror = function() { tryRoute(step + 1); };
-        xhr.send(bodyData);
+      function abortAll() {
+        for (var j = 0; j < xhrs.length; j++) {
+          try { xhrs[j].abort(); } catch (e) {}
+        }
       }
 
-      tryRoute(0);
+      function markFail() {
+        failedCount++;
+        if (failedCount >= urls.length && !finished) {
+          finished = true;
+          clearTimeout(safetyTimer);
+          onError();
+        }
+      }
+
+      for (var i = 0; i < urls.length; i++) {
+        (function(reqUrl) {
+          var xhr = new XMLHttpRequest();
+          xhrs.push(xhr);
+          xhr.open('GET', reqUrl, true);
+          xhr.timeout = 5500;
+          xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4 && !finished) {
+              if (xhr.status === 200 && xhr.responseText) {
+                try {
+                  var json = JSON.parse(xhr.responseText);
+                  finished = true;
+                  clearTimeout(safetyTimer);
+                  abortAll();
+                  onSuccess(json);
+                } catch (e) {
+                  markFail();
+                }
+              } else {
+                markFail();
+              }
+            }
+          };
+          xhr.ontimeout = markFail;
+          xhr.onerror = markFail;
+          try {
+            xhr.send();
+          } catch (e) {
+            markFail();
+          }
+        })(urls[i]);
+      }
     }
 
     function searchVost(query) {
-      vostRequest('/search', 'name=' + encodeURIComponent(query), function(res) {
+      vostGetFast('/search?name=' + encodeURIComponent(query), function(res) {
         var list = res.data || [];
         if (!list || list.length === 0) {
           statusText.innerText = 'Ничего не найдено в AnimeVost. Попробуйте написать название по-русски.';
@@ -492,7 +508,7 @@
           })(list[i]);
         }
       }, function() {
-        statusText.innerText = 'Серверы и прокси AnimeVost не отвечают. Проверьте интернет или VPN на ПК.';
+        statusText.innerText = 'AnimeVost не отвечает на ПК (блокировка провайдера или прокси). Включите VPN или попробуйте позже.';
       });
     }
 
@@ -501,7 +517,7 @@
       statusText.style.display = 'block';
       statusText.innerText = 'Загрузка плейлиста AnimeVost...';
 
-      vostRequest('/playlist', 'id=' + encodeURIComponent(animeId), function(list) {
+      vostGetFast('/playlist?id=' + encodeURIComponent(animeId), function(list) {
         if (!Array.isArray(list) || list.length === 0) {
           statusText.innerText = 'Серии не найдены.';
           return;
