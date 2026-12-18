@@ -344,8 +344,7 @@
         return;
       }
 
-      // Прямое открытие плеера Kodik по названию без запроса к заблокированному Shikimori
-      cachedKodikUrl = 'https://' + 'aniqit.com' + '/find-player?title=' + encodeURIComponent(searchName);
+      cachedKodikUrl = 'https://' + 'kodik.info' + '/find-player?title=' + encodeURIComponent(searchName);
       kodikStatus.style.display = 'none';
       kodikFrame.style.display = 'block';
       kodikFrame.src = cachedKodikUrl;
