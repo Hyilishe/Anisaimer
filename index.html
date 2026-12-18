@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="referrer" content="no-referrer">
+  <link rel="apple-touch-icon" href="Static/icon.png">
+  <link rel="icon" href="Static/icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AniLite">
+  <title>AniLite</title>
+  <script>
+    (function() {
+      var s = document.createElement('script');
+      s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/hls.js@0.14.17/dist/hls.min.js';
+      document.head.appendChild(s);
+    })();
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      color: #ffffff;
+      font-family: -apple-system, Helvetica, Arial, sans-serif;
+    }
+    .header {
+      background-color: #1e1e1e;
+      padding: 12px;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid #333;
+    }
+    .search-box {
+      display: -webkit-flex;
+      display: flex;
+    }
+    .search-input {
+      -webkit-flex: 1;
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px 0 0 8px;
+      background-color: #2c2c2c;
+      color: #fff;
+      outline: none;
+    }
+    .search-btn {
+      padding: 10px 16px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 0 8px 8px 0;
+      background-color: #e53935;
+      color: #fff;
+      cursor: pointer;
+    }
+    .container {
+      padding: 12px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .status {
+      text-align: center;
+      color: #aaa;
+      padding: 20px 0;
+      font-size: 15px;
+    }
+    .card {
+      display: -webkit-flex;
+      display: flex;
+      background-color: #1e1e1e;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid #2a2a2a;
+    }
+    .card img {
+      width: 90px;
+      height: 130px;
+      object-fit: cover;
+      background-color: #333;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+    .card-info {
+      padding: 10px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: center;
+      justify-content: center;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .card-sub {
+      font-size: 13px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: #e53935;
+    }
+    .player-section {
+      display: none;
+    }
+    .top-controls {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .ctrl-btn {
+      padding: 8px 12px;
+      background-color: #2c2c2c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .kodik-btn {
+      background-color: #1976d2;
+      font-weight: bold;
+    }
+    .kodik-btn.active {
+      background-color: #388e3c;
+    }
+    video {
+      width: 100%;
+      background-color: #000;
+      border-radius: 8px;
+      max-height: 55vh;
+    }
+    .kodik-box {
+      display: none;
+      width: 100%;
+      background-color: #000;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .kodik-box iframe {
+      width: 100%;
+      height: 52vh;
+      min-height: 300px;
+      border: none;
+      display: block;
+    }
+    .kodik-status {
+      padding: 20px;
+      text-align: center;
+      color: #ccc;
+      font-size: 14px;
+    }
+    .anime-heading {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 12px 0 8px 0;
+    }
+    .video-error {
+      color: #ff5252;
+      font-size: 13px;
+      margin: 8px 0;
+      display: none;
+      word-break: break-all;
+    }
+    .episodes-grid {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin: -4px;
+    }
+    .ep-btn {
+      width: 23%;
+      margin: 1%;
+      padding: 10px 0;
+      text-align: center;
+      background-color: #2c2c2c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .ep-btn.active {
+      background-color: #e53935;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <form class="search-box" id="searchForm">
+      <input type="text" id="searchInput" class="search-input" placeholder="Поиск аниме..." autocomplete="off">
+      <button type="submit" class="search-btn">Найти</button>
+    </form>
+  </div>
+  <div class="container">
+    <div id="statusText" class="status">Введите название аниме на русском или английском</div>
+    <div id="resultsList"></div>
+    <div id="playerSection" class="player-section">
+      <div class="top-controls">
+        <button type="button" class="ctrl-btn" id="backBtn">&larr; Назад</button>
+        <button type="button" class="ctrl-btn kodik-btn" id="kodikToggleBtn">Все озвучки (Kodik)</button>
+        <a id="directStreamLink" class="ctrl-btn" href="#" rel="noreferrer" target="_blank">Поток &nearr;</a>
+      </div>
+      <div id="nativePlayerWrap">
+        <video id="videoPlayer" controls playsinline webkit-playsinline></video>
+        <div id="videoError" class="video-error"></div>
+      </div>
+      <div id="kodikPlayerWrap" class="kodik-box">
+        <div id="kodikStatus" class="kodik-status">Загрузка озвучек...</div>
+        <iframe id="kodikFrame" src="" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>
+      </div>
+      <div id="currentTitle" class="anime-heading"></div>
+      <div id="episodesList" class="episodes-grid"></div>
+    </div>
+  </div>
+  <script>
+    var HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
+    var CDN_HOST = 'https://' + 'cdn.anilibria.top';
+    var SHIKI_API = 'https://' + 'shikimori.one/api/animes';
+    var KODIK_API = 'https://' + 'kodikapi.com';
+    var KODIK_TOKEN = '447d179e875efe44217f20d1ee2146be';
+    var CORS_PROXIES = [
+      '',
+      'https://' + 'corsproxy.io/?',
+      'https://' + 'api.allorigins.win/raw?url='
+    ];
+    var activeHost = HOSTS[0];
+
+    var searchForm = document.getElementById('searchForm');
+    var searchInput = document.getElementById('searchInput');
+    var statusText = document.getElementById('statusText');
+    var resultsList = document.getElementById('resultsList');
+    var playerSection = document.getElementById('playerSection');
+    var videoPlayer = document.getElementById('videoPlayer');
+    var videoError = document.getElementById('videoError');
+    var currentTitle = document.getElementById('currentTitle');
+    var episodesList = document.getElementById('episodesList');
+    var backBtn = document.getElementById('backBtn');
+    var directStreamLink = document.getElementById('directStreamLink');
+    var kodikToggleBtn = document.getElementById('kodikToggleBtn');
+    var nativePlayerWrap = document.getElementById('nativePlayerWrap');
+    var kodikPlayerWrap = document.getElementById('kodikPlayerWrap');
+    var kodikStatus = document.getElementById('kodikStatus');
+    var kodikFrame = document.getElementById('kodikFrame');
+
+    var currentRelease = null;
+    var hlsInstance = null;
+    var isKodikMode = false;
+    var cachedKodikUrl = '';
+
+    searchForm.onsubmit = function(e) {
+      e.preventDefault();
+      var query = searchInput.value.trim();
+      if (!query) return;
+      searchInput.blur();
+      searchAnime(query);
+    };
+
+    backBtn.onclick = function() {
+      stopPlayer();
+      resetKodik();
+      playerSection.style.display = 'none';
+      resultsList.style.display = 'block';
+    };
+
+    kodikToggleBtn.onclick = function() {
+      if (!isKodikMode) {
+        switchToKodik();
+      } else {
+        switchToNative();
+      }
+    };
+
+    function resetKodik() {
+      isKodikMode = false;
+      cachedKodikUrl = '';
+      kodikFrame.src = '';
+      kodikPlayerWrap.style.display = 'none';
+      nativePlayerWrap.style.display = 'block';
+      episodesList.style.display = '-webkit-flex';
+      episodesList.style.display = 'flex';
+      directStreamLink.style.display = 'inline-block';
+      kodikToggleBtn.innerText = 'Все озвучки (Kodik)';
+      kodikToggleBtn.className = 'ctrl-btn kodik-btn';
+    }
+
+    function switchToNative() {
+      isKodikMode = false;
+      kodikFrame.src = '';
+      kodikPlayerWrap.style.display = 'none';
+      nativePlayerWrap.style.display = 'block';
+      episodesList.style.display = '-webkit-flex';
+      episodesList.style.display = 'flex';
+      directStreamLink.style.display = 'inline-block';
+      kodikToggleBtn.innerText = 'Все озвучки (Kodik)';
+      kodikToggleBtn.className = 'ctrl-btn kodik-btn';
+    }
+
+    function switchToKodik() {
+      isKodikMode = true;
+      stopPlayer();
+      nativePlayerWrap.style.display = 'none';
+      episodesList.style.display = 'none';
+      directStreamLink.style.display = 'none';
+      kodikPlayerWrap.style.display = 'block';
+      kodikToggleBtn.innerText = '\u2190 Плеер AniLiberty';
+      kodikToggleBtn.className = 'ctrl-btn kodik-btn active';
+
+      if (cachedKodikUrl) {
+        kodikStatus.style.display = 'none';
+        kodikFrame.style.display = 'block';
+        kodikFrame.src = cachedKodikUrl;
+        return;
+      }
+
+      kodikFrame.style.display = 'none';
+      kodikStatus.style.display = 'block';
+      kodikStatus.innerText = 'Поиск озвучек в базе Kodik...';
+
+      var searchName = '';
+      if (currentRelease && currentRelease.name) {
+        searchName = currentRelease.name.english || currentRelease.name.main || '';
+      }
+      if (!searchName) {
+        kodikStatus.innerText = 'Не удалось определить название для поиска.';
+        return;
+      }
+
+      findKodikByTitle(searchName);
+    }
+
+    function findKodikByTitle(title) {
+      var xhrShiki = new XMLHttpRequest();
+      xhrShiki.open('GET', SHIKI_API + '?search=' + encodeURIComponent(title) + '&limit=1', true);
+      xhrShiki.timeout = 5000;
+      xhrShiki.onreadystatechange = function() {
+        if (xhrShiki.readyState === 4) {
+          var shikiId = '';
+          if (xhrShiki.status === 200) {
+            try {
+              var shikiList = JSON.parse(xhrShiki.responseText);
+              if (shikiList && shikiList.length > 0 && shikiList[0].id) {
+                shikiId = String(shikiList[0].id);
+              }
+            } catch (e) {}
+          }
+          requestKodikEmbed(shikiId, title);
+        }
+      };
+      xhrShiki.ontimeout = function() {
+        requestKodikEmbed('', title);
+      };
+      xhrShiki.onerror = function() {
+        requestKodikEmbed('', title);
+      };
+      xhrShiki.send();
+    }
+
+    function requestKodikEmbed(shikiId, fallbackTitle) {
+      var queryParam = shikiId
+        ? ('shikimori_id=' + encodeURIComponent(shikiId))
+        : ('title=' + encodeURIComponent(fallbackTitle));
+      var url = KODIK_API + '/search?token=' + KODIK_TOKEN + '&' + queryParam + '&types=anime-serial,anime';
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 6000;
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            try {
+              var res = JSON.parse(xhr.responseText);
+              if (res && res.results && res.results.length > 0 && res.results[0].link) {
+                var rawLink = res.results[0].link;
+                if (rawLink.indexOf('//') === 0) {
+                  rawLink = 'https:' + rawLink;
+                }
+                cachedKodikUrl = rawLink;
+                kodikStatus.style.display = 'none';
+                kodikFrame.style.display = 'block';
+                kodikFrame.src = cachedKodikUrl;
+              } else {
+                kodikStatus.innerText = 'В базе Kodik не найдено озвучек для этого аниме.';
+              }
+            } catch (e) {
+              kodikStatus.innerText = 'Ошибка ответа сервера Kodik.';
+            }
+          } else {
+            kodikStatus.innerText = 'Не удалось подключиться к Kodik (ошибка ' + xhr.status + '). Проверьте VPN.';
+          }
+        }
+      };
+      xhr.ontimeout = function() {
+        kodikStatus.innerText = 'Сервер Kodik не отвечает.';
+      };
+      xhr.onerror = function() {
+        kodikStatus.innerText = 'Сетевая ошибка при подключении к Kodik.';
+      };
+      xhr.send();
+    }
+
+    function stopPlayer() {
+      videoPlayer.pause();
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      videoPlayer.removeAttribute('src');
+      videoPlayer.load();
+    }
+
+    function normalizeUrl(rawUrl) {
+      if (!rawUrl) return '';
+      if (rawUrl.indexOf('//') === 0) return 'https:' + rawUrl;
+      if (rawUrl.indexOf('http') !== 0) {
+        return activeHost + (rawUrl.indexOf('/') === 0 ? '' : '/') + rawUrl;
+      }
+      return rawUrl;
+    }
+
+    function apiRequest(endpoint, onSuccess, onError) {
+      function tryHost(hostIndex) {
+        if (hostIndex >= HOSTS.length) {
+          onError();
+          return;
+        }
+        var currentHost = HOSTS[hostIndex];
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', currentHost + '/api/v1' + endpoint, true);
+        xhr.timeout = 5000;
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              try {
+                var data = JSON.parse(xhr.responseText);
+                activeHost = currentHost;
+                onSuccess(data);
+              } catch (err) {
+                tryHost(hostIndex + 1);
+              }
+            } else {
+              tryHost(hostIndex + 1);
+            }
+          }
+        };
+        xhr.ontimeout = function() {
+          tryHost(hostIndex + 1);
+        };
+        xhr.onerror = function() {
+          tryHost(hostIndex + 1);
+        };
+        xhr.send();
+      }
+      tryHost(0);
+    }
+
+    function searchAnime(query) {
+      resetKodik();
+      playerSection.style.display = 'none';
+      resultsList.style.display = 'block';
+      resultsList.innerHTML = '';
+      statusText.style.display = 'block';
+      statusText.innerText = 'Поиск...';
+      apiRequest('/app/search/releases?query=' + encodeURIComponent(query), function(data) {
+        var list = Array.isArray(data) ? data : (data.data || []);
+        renderResults(list);
+      }, function() {
+        statusText.innerText = 'Сервер не отвечает. Проверьте интернет или VPN.';
+      });
+    }
+
+    function renderResults(list) {
+      if (!list || list.length === 0) {
+        statusText.innerText = 'Ничего не найдено. Попробуйте другое название.';
+        return;
+      }
+      statusText.style.display = 'none';
+      for (var i = 0; i < list.length; i++) {
+        (function(item) {
+          var card = document.createElement('div');
+          card.className = 'card';
+          var posterSrc = '';
+          if (item.poster) {
+            var rawSrc = item.poster.src || (item.poster.optimized && item.poster.optimized.src) || '';
+            if (rawSrc) {
+              posterSrc = (rawSrc.indexOf('http') === 0) ? rawSrc : (CDN_HOST + rawSrc);
+            }
+          }
+          var ruName = (item.name && item.name.main) ? item.name.main : 'Без названия';
+          var enName = (item.name && item.name.english) ? item.name.english : '';
+          var epCount = item.episodes_total || '?';
+          card.innerHTML =
+            '<img src="' + posterSrc + '" alt="">' +
+            '<div class="card-info">' +
+              '<div class="card-title">' + escapeHtml(ruName) + '</div>' +
+              '<div class="card-sub">' + escapeHtml(enName) + '</div>' +
+              '<div class="card-meta">Серий: ' + epCount + '</div>' +
+            '</div>';
+          card.onclick = function() {
+            loadReleaseDetails(item.id);
+          };
+          resultsList.appendChild(card);
+        })(list[i]);
+      }
+    }
+
+    function loadReleaseDetails(releaseId) {
+      resultsList.style.display = 'none';
+      statusText.style.display = 'block';
+      statusText.innerText = 'Загрузка серий...';
+      apiRequest('/anime/releases/' + releaseId, function(release) {
+        openPlayer(release);
+      }, function() {
+        statusText.innerText = 'Не удалось загрузить список серий.';
+      });
+    }
+
+    function openPlayer(release) {
+      resetKodik();
+      currentRelease = release;
+      statusText.style.display = 'none';
+      playerSection.style.display = 'block';
+      episodesList.innerHTML = '';
+      var episodes = release.episodes || [];
+      var ruName = (release.name && release.name.main) ? release.name.main : 'Аниме';
+      if (episodes.length === 0) {
+        currentTitle.innerText = ruName + ' (Серии недоступны)';
+        return;
+      }
+      episodes.sort(function(a, b) {
+        return parseFloat(a.ordinal) - parseFloat(b.ordinal);
+      });
+      for (var i = 0; i < episodes.length; i++) {
+        (function(index) {
+          var ep = episodes[index];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ep-btn';
+          btn.innerText = ep.ordinal + ' серия';
+          btn.setAttribute('data-idx', index);
+          btn.onclick = function() {
+            playEpisode(index);
+          };
+          episodesList.appendChild(btn);
+        })(i);
+      }
+      playEpisode(0);
+    }
+
+    function playEpisode(index) {
+      var ep = currentRelease.episodes[index];
+      if (!ep) return;
+      var candidates = [];
+      if (ep.hls_1080) candidates.push(normalizeUrl(ep.hls_1080));
+      if (ep.hls_720) candidates.push(normalizeUrl(ep.hls_720));
+      if (ep.hls_480) candidates.push(normalizeUrl(ep.hls_480));
+      if (candidates.length === 0) {
+        videoError.style.display = 'block';
+        videoError.innerText = 'Видеопоток для этой серии отсутствует.';
+        return;
+      }
+      var ruName = (currentRelease.name && currentRelease.name.main) ? currentRelease.name.main : 'Аниме';
+      currentTitle.innerText = ruName + ' — Серия ' + ep.ordinal;
+      var btns = episodesList.getElementsByTagName('button');
+      for (var i = 0; i < btns.length; i++) {
+        if (parseInt(btns[i].getAttribute('data-idx'), 10) === index) {
+          btns[i].className = 'ep-btn active';
+        } else {
+          btns[i].className = 'ep-btn';
+        }
+      }
+      tryPlayStream(candidates, 0, 0);
+    }
+
+    function tryPlayStream(candidates, qIndex, proxyIndex) {
+      if (qIndex >= candidates.length) {
+        videoError.style.display = 'block';
+        videoError.innerText = 'Прямой поток заблокирован на ПК — переключаю на плеер Kodik...';
+        setTimeout(function() {
+          if (!isKodikMode) switchToKodik();
+        }, 1200);
+        return;
+      }
+
+      var rawStreamUrl = candidates[qIndex];
+      var proxyPrefix = CORS_PROXIES[proxyIndex] || '';
+      var streamUrl = proxyPrefix ? (proxyPrefix + encodeURIComponent(rawStreamUrl)) : rawStreamUrl;
+
+      directStreamLink.href = rawStreamUrl;
+      videoError.style.display = 'none';
+      stopPlayer();
+
+      // На iPad / iOS 12 всегда используем нативный плеер без прокси
+      if (videoPlayer.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
+        videoPlayer.src = rawStreamUrl;
+        videoPlayer.load();
+        var playPromise = videoPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(function() {});
+        }
+        return;
+      }
+
+      if (window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({
+          xhrSetup: function(xhr, url) {
+            xhr.withCredentials = false;
+            // Если включён прокси, пропускаем сегменты .ts через него же
+            if (proxyPrefix && url.indexOf(proxyPrefix) !== 0 && url.indexOf('http') === 0) {
+              xhr.open('GET', proxyPrefix + encodeURIComponent(url), true);
+            }
+          }
+        });
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(videoPlayer);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
+          videoPlayer.play();
+        });
+        hlsInstance.on(Hls.Events.ERROR, function(event, data) {
+          if (data.fatal) {
+            if (proxyIndex + 1 < CORS_PROXIES.length) {
+              tryPlayStream(candidates, qIndex, proxyIndex + 1);
+            } else {
+              tryPlayStream(candidates, qIndex + 1, 0);
+            }
+          }
+        });
+      } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+        videoPlayer.src = rawStreamUrl;
+        videoPlayer.load();
+        var p = videoPlayer.play();
+        if (p !== undefined) {
+          p.catch(function() {});
+        }
+      } else {
+        switchToKodik();
+      }
+    }
+
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
