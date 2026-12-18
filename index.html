@@ -18,191 +18,34 @@
     })();
   </script>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: #121212;
-      color: #ffffff;
-      font-family: -apple-system, Helvetica, Arial, sans-serif;
-    }
-    .header {
-      background-color: #1e1e1e;
-      padding: 12px;
-      position: -webkit-sticky;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      border-bottom: 1px solid #333;
-    }
-    .source-tabs {
-      display: -webkit-flex;
-      display: flex;
-      margin-bottom: 8px;
-    }
-    .tab-btn {
-      -webkit-flex: 1;
-      flex: 1;
-      padding: 8px;
-      font-size: 13px;
-      font-weight: bold;
-      border: 1px solid #333;
-      background-color: #252525;
-      color: #aaa;
-      cursor: pointer;
-    }
-    .tab-btn:first-child {
-      border-radius: 6px 0 0 6px;
-    }
-    .tab-btn:last-child {
-      border-radius: 0 6px 6px 0;
-    }
-    .tab-btn.active {
-      background-color: #e53935;
-      border-color: #e53935;
-      color: #fff;
-    }
-    .search-box {
-      display: -webkit-flex;
-      display: flex;
-    }
-    .search-input {
-      -webkit-flex: 1;
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 16px;
-      border: none;
-      border-radius: 8px 0 0 8px;
-      background-color: #2c2c2c;
-      color: #fff;
-      outline: none;
-    }
-    .search-btn {
-      padding: 10px 16px;
-      font-size: 16px;
-      font-weight: bold;
-      border: none;
-      border-radius: 0 8px 8px 0;
-      background-color: #e53935;
-      color: #fff;
-      cursor: pointer;
-    }
-    .container {
-      padding: 12px;
-      max-width: 800px;
-      margin: 0 auto;
-    }
-    .status {
-      text-align: center;
-      color: #aaa;
-      padding: 20px 0;
-      font-size: 15px;
-    }
-    .card {
-      display: -webkit-flex;
-      display: flex;
-      background-color: #1e1e1e;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      border: 1px solid #2a2a2a;
-    }
-    .card img {
-      width: 90px;
-      height: 130px;
-      object-fit: cover;
-      background-color: #333;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
-    }
-    .card-info {
-      padding: 10px;
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      -webkit-justify-content: center;
-      justify-content: center;
-    }
-    .card-title {
-      font-size: 16px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-    .card-sub {
-      font-size: 13px;
-      color: #999;
-      margin-bottom: 6px;
-    }
-    .card-meta {
-      font-size: 12px;
-      color: #e53935;
-    }
-    .player-section {
-      display: none;
-    }
-    .top-controls {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .ctrl-btn {
-      padding: 8px 12px;
-      background-color: #2c2c2c;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-size: 13px;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    video {
-      width: 100%;
-      background-color: #000;
-      border-radius: 8px;
-      max-height: 55vh;
-    }
-    .anime-heading {
-      font-size: 18px;
-      font-weight: bold;
-      margin: 12px 0 8px 0;
-    }
-    .video-error {
-      color: #ff5252;
-      font-size: 13px;
-      margin: 8px 0;
-      display: none;
-      word-break: break-all;
-    }
-    .episodes-grid {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-wrap: wrap;
-      flex-wrap: wrap;
-      margin: -4px;
-    }
-    .ep-btn {
-      width: 23%;
-      margin: 1%;
-      padding: 10px 0;
-      text-align: center;
-      background-color: #2c2c2c;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .ep-btn.active {
-      background-color: #e53935;
-      font-weight: bold;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 0; background: #121212; color: #fff; font-family: -apple-system, Helvetica, Arial, sans-serif; }
+    .header { background: #1e1e1e; padding: 12px; position: -webkit-sticky; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #333; }
+    .source-tabs { display: -webkit-flex; display: flex; margin-bottom: 8px; }
+    .tab-btn { -webkit-flex: 1; flex: 1; padding: 8px; font-size: 13px; font-weight: bold; border: 1px solid #333; background: #252525; color: #aaa; cursor: pointer; }
+    .tab-btn:first-child { border-radius: 6px 0 0 6px; }
+    .tab-btn:last-child { border-radius: 0 6px 6px 0; }
+    .tab-btn.active { background: #e53935; border-color: #e53935; color: #fff; }
+    .search-box { display: -webkit-flex; display: flex; }
+    .search-input { -webkit-flex: 1; flex: 1; padding: 10px 12px; font-size: 16px; border: none; border-radius: 8px 0 0 8px; background: #2c2c2c; color: #fff; outline: none; }
+    .search-btn { padding: 10px 16px; font-size: 16px; font-weight: bold; border: none; border-radius: 0 8px 8px 0; background: #e53935; color: #fff; cursor: pointer; }
+    .container { padding: 12px; max-width: 800px; margin: 0 auto; }
+    .status { text-align: center; color: #aaa; padding: 20px 0; font-size: 15px; }
+    .card { display: -webkit-flex; display: flex; background: #1e1e1e; border-radius: 10px; margin-bottom: 12px; overflow: hidden; cursor: pointer; border: 1px solid #2a2a2a; }
+    .card img { width: 90px; height: 130px; object-fit: cover; background: #333; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .card-info { padding: 10px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+    .card-title { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+    .card-sub { font-size: 13px; color: #999; margin-bottom: 6px; }
+    .card-meta { font-size: 12px; color: #e53935; }
+    .player-section { display: none; }
+    .top-controls { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 10px; }
+    .ctrl-btn { padding: 8px 12px; background: #2c2c2c; color: #fff; border: none; border-radius: 6px; font-size: 13px; text-decoration: none; cursor: pointer; }
+    video { width: 100%; background: #000; border-radius: 8px; max-height: 55vh; }
+    .anime-heading { font-size: 18px; font-weight: bold; margin: 12px 0 8px 0; }
+    .video-error { color: #ff5252; font-size: 13px; margin: 8px 0; display: none; word-break: break-all; }
+    .episodes-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -4px; }
+    .ep-btn { width: 23%; margin: 1%; padding: 10px 0; text-align: center; background: #2c2c2c; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+    .ep-btn.active { background: #e53935; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -231,8 +74,9 @@
     </div>
   </div>
   <script>
-    var LIBRIA_HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
-    var LIBRIA_CDN = 'https://' + 'cdn.anilibria.top';
+    var H = 'https://';
+    var LIBRIA_HOSTS = [H + 'anilibria.top', H + 'aniliberty.top'];
+    var LIBRIA_CDN = H + 'cdn.anilibria.top';
     var activeLibriaHost = LIBRIA_HOSTS[0];
 
     var currentSource = 'libria';
@@ -254,22 +98,15 @@
     var currentAnimeTitle = '';
     var hlsInstance = null;
 
-    tabLibria.onclick = function() {
-      setSource('libria');
-    };
-
-    tabVost.onclick = function() {
-      setSource('vost');
-    };
+    tabLibria.onclick = function() { setSource('libria'); };
+    tabVost.onclick = function() { setSource('vost'); };
 
     function setSource(src) {
       currentSource = src;
       tabLibria.className = (src === 'libria') ? 'tab-btn active' : 'tab-btn';
       tabVost.className = (src === 'vost') ? 'tab-btn active' : 'tab-btn';
       var q = searchInput.value.trim();
-      if (q) {
-        searchAnime(q);
-      }
+      if (q) searchAnime(q);
     }
 
     searchForm.onsubmit = function(e) {
@@ -299,9 +136,7 @@
     function normalizeUrl(rawUrl, baseHost) {
       if (!rawUrl) return '';
       if (rawUrl.indexOf('//') === 0) return 'https:' + rawUrl;
-      if (rawUrl.indexOf('http') !== 0) {
-        return baseHost + (rawUrl.indexOf('/') === 0 ? '' : '/') + rawUrl;
-      }
+      if (rawUrl.indexOf('http') !== 0) return baseHost + (rawUrl.indexOf('/') === 0 ? '' : '/') + rawUrl;
       return rawUrl;
     }
 
@@ -313,20 +148,13 @@
       statusText.style.display = 'block';
       statusText.innerText = 'Поиск...';
 
-      if (currentSource === 'libria') {
-        searchLibria(query);
-      } else {
-        searchVost(query);
-      }
+      if (currentSource === 'libria') searchLibria(query);
+      else searchVost(query);
     }
 
-    // --- ЛОГИКА ANILIBERTY (ДЛЯ IPAD) ---
     function libriaRequest(endpoint, onSuccess, onError) {
       function tryHost(hostIndex) {
-        if (hostIndex >= LIBRIA_HOSTS.length) {
-          onError();
-          return;
-        }
+        if (hostIndex >= LIBRIA_HOSTS.length) { onError(); return; }
         var host = LIBRIA_HOSTS[hostIndex];
         var xhr = new XMLHttpRequest();
         xhr.open('GET', host + '/api/v1' + endpoint, true);
@@ -338,12 +166,8 @@
                 var data = JSON.parse(xhr.responseText);
                 activeLibriaHost = host;
                 onSuccess(data);
-              } catch (e) {
-                tryHost(hostIndex + 1);
-              }
-            } else {
-              tryHost(hostIndex + 1);
-            }
+              } catch (e) { tryHost(hostIndex + 1); }
+            } else { tryHost(hostIndex + 1); }
           }
         };
         xhr.ontimeout = function() { tryHost(hostIndex + 1); };
@@ -356,7 +180,7 @@
     function searchLibria(query) {
       libriaRequest('/app/search/releases?query=' + encodeURIComponent(query), function(data) {
         var list = Array.isArray(data) ? data : (data.data || []);
-        if (!list || list.length === 0) {
+        if (!list || !list.length) {
           statusText.innerText = 'Ничего не найдено в AniLiberty. Попробуйте вкладку AnimeVost.';
           return;
         }
@@ -366,14 +190,11 @@
             var posterSrc = '';
             if (item.poster) {
               var rawSrc = item.poster.src || (item.poster.optimized && item.poster.optimized.src) || '';
-              if (rawSrc) {
-                posterSrc = (rawSrc.indexOf('http') === 0) ? rawSrc : (LIBRIA_CDN + rawSrc);
-              }
+              if (rawSrc) posterSrc = (rawSrc.indexOf('http') === 0) ? rawSrc : (LIBRIA_CDN + rawSrc);
             }
             var ruName = (item.name && item.name.main) ? item.name.main : 'Без названия';
             var enName = (item.name && item.name.english) ? item.name.english : '';
             var epCount = item.episodes_total || '?';
-
             addCard(posterSrc, ruName, enName, 'Серий: ' + epCount, function() {
               loadLibriaDetails(item.id);
             });
@@ -410,17 +231,16 @@
       });
     }
 
-    // --- ЛОГИКА ANIMEVOST (БЫСТРЫЕ GET-ЗАПРОСЫ + ПАРАЛЛЕЛЬНАЯ ГОНКА ДЛЯ ПК) ---
     function vostGetFast(pathWithQuery, onSuccess, onError) {
-      var target1 = 'https://' + 'api.animevost.org/v1' + pathWithQuery;
-      var target2 = 'https://' + 'api.animevost.tv/v1' + pathWithQuery;
-
+      var t1 = H + 'api.animevost.org/v1' + pathWithQuery;
+      var t2 = H + 'api.vost.pw/v1' + pathWithQuery;
       var urls = [
-        target1,
-        target2,
-        'https://corsproxy.io' + encodeURIComponent(target1),
-        'https://allorigins.win' + encodeURIComponent(target1),
-        'https://codetabs.com' + encodeURIComponent(target1)
+        t1,
+        t2,
+        H + 'api.allorigins.win' + '/raw?url=' + encodeURIComponent(t1),
+        H + 'api.allorigins.win' + '/raw?url=' + encodeURIComponent(t2),
+        H + 'corsproxy.io' + '/?' + encodeURIComponent(t1),
+        H + 'codetabs.com' + '/v1/proxy?quest=' + encodeURIComponent(t1)
       ];
 
       var finished = false;
@@ -433,7 +253,7 @@
           abortAll();
           onError();
         }
-      }, 6500);
+      }, 8000);
 
       function abortAll() {
         for (var j = 0; j < xhrs.length; j++) {
@@ -455,7 +275,7 @@
           var xhr = new XMLHttpRequest();
           xhrs.push(xhr);
           xhr.open('GET', reqUrl, true);
-          xhr.timeout = 5500;
+          xhr.timeout = 7500;
           xhr.onreadystatechange = function() {
             if (xhr.readyState === 4 && !finished) {
               if (xhr.status === 200 && xhr.responseText) {
@@ -465,21 +285,13 @@
                   clearTimeout(safetyTimer);
                   abortAll();
                   onSuccess(json);
-                } catch (e) {
-                  markFail();
-                }
-              } else {
-                markFail();
-              }
+                } catch (e) { markFail(); }
+              } else { markFail(); }
             }
           };
           xhr.ontimeout = markFail;
           xhr.onerror = markFail;
-          try {
-            xhr.send();
-          } catch (e) {
-            markFail();
-          }
+          try { xhr.send(); } catch (e) { markFail(); }
         })(urls[i]);
       }
     }
@@ -487,7 +299,7 @@
     function searchVost(query) {
       vostGetFast('/search?name=' + encodeURIComponent(query), function(res) {
         var list = res.data || [];
-        if (!list || list.length === 0) {
+        if (!list || !list.length) {
           statusText.innerText = 'Ничего не найдено в AnimeVost. Попробуйте написать название по-русски.';
           return;
         }
@@ -499,16 +311,14 @@
             var ruName = parts[0] ? parts[0].trim() : fullTitle;
             var enName = parts[1] ? parts[1].trim() : '';
             var posterSrc = item.urlImagePreview || '';
-            if (posterSrc.indexOf('http://') === 0) {
-              posterSrc = posterSrc.replace('http://', 'https://');
-            }
+            if (posterSrc.indexOf('http://') === 0) posterSrc = posterSrc.replace('http://', 'https://');
             addCard(posterSrc, ruName, enName, item.year || 'AnimeVost', function() {
               loadVostPlaylist(item.id, ruName);
             });
           })(list[i]);
         }
       }, function() {
-        statusText.innerText = 'AnimeVost не отвечает на ПК (блокировка провайдера или прокси). Включите VPN или попробуйте позже.';
+        statusText.innerText = 'AnimeVost не отвечает. Попробуйте переключиться на первую вкладку (AniLiberty).';
       });
     }
 
@@ -518,7 +328,7 @@
       statusText.innerText = 'Загрузка плейлиста AnimeVost...';
 
       vostGetFast('/playlist?id=' + encodeURIComponent(animeId), function(list) {
-        if (!Array.isArray(list) || list.length === 0) {
+        if (!Array.isArray(list) || !list.length) {
           statusText.innerText = 'Серии не найдены.';
           return;
         }
@@ -532,9 +342,7 @@
           var ep = list[i];
           var mp4Url = ep.hd || ep.std || '';
           if (mp4Url) {
-            if (mp4Url.indexOf('http://') === 0) {
-              mp4Url = mp4Url.replace('http://', 'https://');
-            }
+            if (mp4Url.indexOf('http://') === 0) mp4Url = mp4Url.replace('http://', 'https://');
             formatted.push({
               title: ep.name || ((i + 1) + ' серия'),
               url: mp4Url,
@@ -548,7 +356,6 @@
       });
     }
 
-    // --- ОБЩИЙ ИНТЕРФЕЙС И ПЛЕЕР ---
     function addCard(posterUrl, title, subTitle, metaText, onClick) {
       var card = document.createElement('div');
       card.className = 'card';
@@ -570,7 +377,7 @@
       playerSection.style.display = 'block';
       episodesList.innerHTML = '';
 
-      if (!episodes || episodes.length === 0) {
+      if (!episodes || !episodes.length) {
         currentTitle.innerText = title + ' (Серии недоступны)';
         return;
       }
@@ -582,9 +389,7 @@
           btn.className = 'ep-btn';
           btn.innerText = episodes[index].title;
           btn.setAttribute('data-idx', index);
-          btn.onclick = function() {
-            playEpisode(index);
-          };
+          btn.onclick = function() { playEpisode(index); };
           episodesList.appendChild(btn);
         })(i);
       }
@@ -602,11 +407,7 @@
 
       var btns = episodesList.getElementsByTagName('button');
       for (var i = 0; i < btns.length; i++) {
-        if (parseInt(btns[i].getAttribute('data-idx'), 10) === index) {
-          btns[i].className = 'ep-btn active';
-        } else {
-          btns[i].className = 'ep-btn';
-        }
+        btns[i].className = (parseInt(btns[i].getAttribute('data-idx'), 10) === index) ? 'ep-btn active' : 'ep-btn';
       }
 
       stopPlayer();
@@ -615,9 +416,7 @@
         videoPlayer.src = ep.url;
         videoPlayer.load();
         var p = videoPlayer.play();
-        if (p !== undefined) {
-          p.catch(function() {});
-        }
+        if (p !== undefined) p.catch(function() {});
         return;
       }
 
@@ -627,22 +426,18 @@
         });
         hlsInstance.loadSource(ep.url);
         hlsInstance.attachMedia(videoPlayer);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
-          videoPlayer.play();
-        });
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() { videoPlayer.play(); });
         hlsInstance.on(Hls.Events.ERROR, function(event, data) {
           if (data.fatal) {
             videoError.style.display = 'block';
-            videoError.innerText = 'На ПК для AniLiberty нужно расширение CORS. Переключитесь сверху на вкладку «AnimeVost (ПК + iPad MP4)» — там работает без расширений!';
+            videoError.innerText = 'Нажмите «Открыть видео» в правом верхнем углу плеера, чтобы смотреть поток.';
           }
         });
       } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
         videoPlayer.src = ep.url;
         videoPlayer.load();
         var playPromise = videoPlayer.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(function() {});
-        }
+        if (playPromise !== undefined) playPromise.catch(function() {});
       } else {
         videoError.style.display = 'block';
         videoError.innerText = 'Плеер не поддерживается. Нажмите «Открыть видео» выше.';
