@@ -240,8 +240,6 @@
     var HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
     var CDN_HOST = 'https://' + 'cdn.anilibria.top';
     var SHIKI_API = 'https://' + 'shikimori.one/api/animes';
-    var KODIK_API = 'https://' + 'kodikapi.com';
-    var KODIK_TOKEN = '447d179e875efe44217f20d1ee2146be';
     var CORS_PROXIES = [
       '',
       'https://' + 'corsproxy.io/?',
@@ -338,7 +336,7 @@
 
       kodikFrame.style.display = 'none';
       kodikStatus.style.display = 'block';
-      kodikStatus.innerText = 'Поиск озвучек в базе Kodik...';
+      kodikStatus.innerText = 'Поиск озвучек...';
 
       var searchName = '';
       if (currentRelease && currentRelease.name) {
@@ -380,46 +378,14 @@
     }
 
     function requestKodikEmbed(shikiId, fallbackTitle) {
-      var queryParam = shikiId
-        ? ('shikimori_id=' + encodeURIComponent(shikiId))
-        : ('title=' + encodeURIComponent(fallbackTitle));
-      var url = KODIK_API + '/search?token=' + KODIK_TOKEN + '&' + queryParam + '&types=anime-serial,anime';
-
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
-      xhr.timeout = 6000;
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          if (xhr.status === 200) {
-            try {
-              var res = JSON.parse(xhr.responseText);
-              if (res && res.results && res.results.length > 0 && res.results[0].link) {
-                var rawLink = res.results[0].link;
-                if (rawLink.indexOf('//') === 0) {
-                  rawLink = 'https:' + rawLink;
-                }
-                cachedKodikUrl = rawLink;
-                kodikStatus.style.display = 'none';
-                kodikFrame.style.display = 'block';
-                kodikFrame.src = cachedKodikUrl;
-              } else {
-                kodikStatus.innerText = 'В базе Kodik не найдено озвучек для этого аниме.';
-              }
-            } catch (e) {
-              kodikStatus.innerText = 'Ошибка ответа сервера Kodik.';
-            }
-          } else {
-            kodikStatus.innerText = 'Не удалось подключиться к Kodik (ошибка ' + xhr.status + '). Проверьте VPN.';
-          }
-        }
-      };
-      xhr.ontimeout = function() {
-        kodikStatus.innerText = 'Сервер Kodik не отвечает.';
-      };
-      xhr.onerror = function() {
-        kodikStatus.innerText = 'Сетевая ошибка при подключении к Kodik.';
-      };
-      xhr.send();
+      if (shikiId) {
+        cachedKodikUrl = 'https://' + 'aniqit.com' + '/find-player?shikimoriID=' + encodeURIComponent(shikiId);
+        kodikStatus.style.display = 'none';
+        kodikFrame.style.display = 'block';
+        kodikFrame.src = cachedKodikUrl;
+      } else {
+        kodikStatus.innerText = 'Не удалось определить ID аниме для плеера Kodik.';
+      }
     }
 
     function stopPlayer() {
@@ -613,7 +579,6 @@
       videoError.style.display = 'none';
       stopPlayer();
 
-      // На iPad / iOS 12 всегда используем нативный плеер без прокси
       if (videoPlayer.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
         videoPlayer.src = rawStreamUrl;
         videoPlayer.load();
@@ -628,7 +593,6 @@
         hlsInstance = new Hls({
           xhrSetup: function(xhr, url) {
             xhr.withCredentials = false;
-            // Если включён прокси, пропускаем сегменты .ts через него же
             if (proxyPrefix && url.indexOf(proxyPrefix) !== 0 && url.indexOf('http') === 0) {
               xhr.open('GET', proxyPrefix + encodeURIComponent(url), true);
             }
