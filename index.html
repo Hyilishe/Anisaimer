@@ -42,7 +42,7 @@
     .ctrl-btn { padding: 8px 12px; background: #2c2c2c; color: #fff; border: none; border-radius: 6px; font-size: 13px; text-decoration: none; cursor: pointer; }
     video, iframe { width: 100%; background: #000; border-radius: 8px; border: none; }
     video { max-height: 55vh; }
-    iframe { height: 55vh; display: none; }
+    iframe { height: 60vh; display: none; }
     .anime-heading { font-size: 18px; font-weight: bold; margin: 12px 0 8px 0; }
     .video-error { color: #ff5252; font-size: 13px; margin: 8px 0; display: none; word-break: break-all; }
     .episodes-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -4px; }
@@ -54,7 +54,7 @@
   <div class="header">
     <div class="source-tabs">
       <button type="button" class="tab-btn active" id="tabLibria">AniLiberty (iPad)</button>
-      <button type="button" class="tab-btn" id="tabVost">AnimeVost / Зеркала (ПК)</button>
+      <button type="button" class="tab-btn" id="tabVost">AnimeVost / Kodik (ПК)</button>
     </div>
     <form class="search-box" id="searchForm">
       <input type="text" id="searchInput" class="search-input" placeholder="Поиск аниме..." autocomplete="off">
@@ -83,8 +83,7 @@
     var VOST_HOSTS = [
       H + 'api.animevost.org/v1',
       H + 'v14.vost.pw/v1',
-      H + 'v13.vost.pw/v1',
-      H + 'api.vost.pw/v1'
+      H + 'v13.vost.pw/v1'
     ];
     var activeLibriaHost = LIBRIA_HOSTS[0];
     var activeVostHost = VOST_HOSTS[0];
@@ -248,7 +247,7 @@
         var host = VOST_HOSTS[i];
         var xhr = new XMLHttpRequest();
         xhr.open('GET', host + pathWithQuery, true);
-        xhr.timeout = 4500;
+        xhr.timeout = 3500;
         xhr.onreadystatechange = function() {
           if (xhr.readyState === 4) {
             if (xhr.status === 200 && xhr.responseText) {
@@ -289,7 +288,7 @@
           })(list[i]);
         }
       }, function() {
-        searchShikimoriFallback(query);
+        searchShikimoriMe(query);
       });
     }
 
@@ -333,11 +332,11 @@
       xhr.send();
     }
 
-    function searchShikimoriFallback(query) {
-      var shikiHost = H + 'shikimori.one';
+    function searchShikimoriMe(query) {
+      var shikiHost = H + 'shikimori.me';
       var xhr = new XMLHttpRequest();
       xhr.open('GET', shikiHost + '/api/animes?limit=15&search=' + encodeURIComponent(query), true);
-      xhr.timeout = 6000;
+      xhr.timeout = 5000;
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
           if (xhr.status === 200) {
@@ -353,17 +352,53 @@
                   var posterSrc = (item.image && item.image.preview) ? (shikiHost + item.image.preview) : '';
                   var ruName = item.russian || item.name || 'Без названия';
                   var enName = item.name || '';
-                  var meta = 'Серий: ' + (item.episodes || '?') + ' (Kodik Плеер)';
+                  var meta = 'Серий: ' + (item.episodes || '?') + ' (Kodik)';
                   addCard(posterSrc, ruName, enName, meta, function() {
                     openKodikEmbed(item.id, ruName);
                   });
                 })(list[i]);
               }
-            } catch (e) { statusText.innerText = 'Ошибка поиска.'; }
-          } else { statusText.innerText = 'Все источники недоступны.'; }
+            } catch (e) { searchJikanFallback(query); }
+          } else { searchJikanFallback(query); }
         }
       };
-      xhr.onerror = function() { statusText.innerText = 'Ошибка сети.'; };
+      xhr.ontimeout = function() { searchJikanFallback(query); };
+      xhr.onerror = function() { searchJikanFallback(query); };
+      xhr.send();
+    }
+
+    function searchJikanFallback(query) {
+      var jikanUrl = H + 'api.jikan.moe' + '/v4/anime?limit=15&q=' + encodeURIComponent(query);
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', jikanUrl, true);
+      xhr.timeout = 6000;
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            try {
+              var res = JSON.parse(xhr.responseText);
+              var list = res.data || [];
+              if (!list.length) {
+                statusText.innerText = 'Ничего не найдено. Попробуйте написать название на английском.';
+                return;
+              }
+              statusText.style.display = 'none';
+              for (var i = 0; i < list.length; i++) {
+                (function(item) {
+                  var posterSrc = (item.images && item.images.jpg && item.images.jpg.image_url) ? item.images.jpg.image_url : '';
+                  var title = item.title_english || item.title || 'Без названия';
+                  var sub = item.title || '';
+                  var meta = 'Серий: ' + (item.episodes || '?') + ' (Kodik)';
+                  addCard(posterSrc, title, sub, meta, function() {
+                    openKodikEmbed(item.mal_id, title);
+                  });
+                })(list[i]);
+              }
+            } catch (e) { statusText.innerText = 'Ошибка обработки ответа.'; }
+          } else { statusText.innerText = 'Не удалось подключиться к базе аниме.'; }
+        }
+      };
+      xhr.onerror = function() { statusText.innerText = 'Проверьте подключение к интернету.'; };
       xhr.send();
     }
 
@@ -375,7 +410,7 @@
       currentTitle.innerText = title;
       videoPlayer.style.display = 'none';
       iframePlayer.style.display = 'block';
-      var kodikUrl = H + 'kodik.cc' + '/find-player?shikimoriID=' + encodeURIComponent(shikiId);
+      var kodikUrl = H + 'kodik.info' + '/find-player?shikimoriID=' + encodeURIComponent(shikiId);
       iframePlayer.src = kodikUrl;
       directStreamLink.href = kodikUrl;
     }
