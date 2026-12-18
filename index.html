@@ -38,36 +38,11 @@
       z-index: 100;
       border-bottom: 1px solid #333;
     }
-    .source-tabs {
-      display: -webkit-flex;
-      display: flex;
-      margin-bottom: 8px;
-    }
-    .tab-btn {
-      -webkit-flex: 1;
-      flex: 1;
-      padding: 8px;
-      font-size: 13px;
-      font-weight: bold;
-      border: 1px solid #333;
-      background-color: #252525;
-      color: #aaa;
-      cursor: pointer;
-    }
-    .tab-btn:first-child {
-      border-radius: 6px 0 0 6px;
-    }
-    .tab-btn:last-child {
-      border-radius: 0 6px 6px 0;
-    }
-    .tab-btn.active {
-      background-color: #e53935;
-      border-color: #e53935;
-      color: #fff;
-    }
     .search-box {
       display: -webkit-flex;
       display: flex;
+      max-width: 800px;
+      margin: 0 auto;
     }
     .search-input {
       -webkit-flex: 1;
@@ -150,15 +125,15 @@
       display: flex;
       -webkit-justify-content: space-between;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .ctrl-btn {
-      padding: 8px 12px;
+      padding: 8px 14px;
       background-color: #2c2c2c;
       color: #fff;
       border: none;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       text-decoration: none;
       cursor: pointer;
     }
@@ -178,7 +153,7 @@
       font-size: 13px;
       margin: 8px 0;
       display: none;
-      word-break: break-all;
+      line-height: 1.4;
     }
     .episodes-grid {
       display: -webkit-flex;
@@ -207,10 +182,6 @@
 </head>
 <body>
   <div class="header">
-    <div class="source-tabs">
-      <button type="button" class="tab-btn active" id="tabLibria">AniLiberty (iPad)</button>
-      <button type="button" class="tab-btn" id="tabVost">AnimeVost (ПК + iPad MP4)</button>
-    </div>
     <form class="search-box" id="searchForm">
       <input type="text" id="searchInput" class="search-input" placeholder="Поиск аниме..." autocomplete="off">
       <button type="submit" class="search-btn">Найти</button>
@@ -221,8 +192,8 @@
     <div id="resultsList"></div>
     <div id="playerSection" class="player-section">
       <div class="top-controls">
-        <button type="button" class="ctrl-btn" id="backBtn">&larr; Назад</button>
-        <a id="directStreamLink" class="ctrl-btn" href="#" rel="noreferrer" target="_blank">Открыть видео &nearr;</a>
+        <button type="button" class="ctrl-btn" id="backBtn">&larr; Назад к поиску</button>
+        <a id="directStreamLink" class="ctrl-btn" href="#" rel="noreferrer" target="_blank">Открыть поток &nearr;</a>
       </div>
       <video id="videoPlayer" controls playsinline webkit-playsinline></video>
       <div id="videoError" class="video-error"></div>
@@ -231,14 +202,16 @@
     </div>
   </div>
   <script>
-    var LIBRIA_HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
-    var LIBRIA_CDN = 'https://' + 'cdn.anilibria.top';
-    var VOST_API = 'https://' + 'api.animevost.org/v1';
-    var activeLibriaHost = LIBRIA_HOSTS[0];
+    var HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
+    var CDN_HOST = 'https://' + 'cdn.anilibria.top';
+    var CORS_PROXIES = [
+      '',
+      'https://' + 'corsproxy.io/?url=',
+      'https://' + 'api.allorigins.win/raw?url=',
+      'https://' + 'codetabs.com'
+    ];
+    var activeHost = HOSTS[0];
 
-    var currentSource = 'libria'; // 'libria' или 'vost'
-    var tabLibria = document.getElementById('tabLibria');
-    var tabVost = document.getElementById('tabVost');
     var searchForm = document.getElementById('searchForm');
     var searchInput = document.getElementById('searchInput');
     var statusText = document.getElementById('statusText');
@@ -251,27 +224,8 @@
     var backBtn = document.getElementById('backBtn');
     var directStreamLink = document.getElementById('directStreamLink');
 
-    var currentEpisodes = [];
-    var currentAnimeTitle = '';
+    var currentRelease = null;
     var hlsInstance = null;
-
-    tabLibria.onclick = function() {
-      setSource('libria');
-    };
-
-    tabVost.onclick = function() {
-      setSource('vost');
-    };
-
-    function setSource(src) {
-      currentSource = src;
-      tabLibria.className = (src === 'libria') ? 'tab-btn active' : 'tab-btn';
-      tabVost.className = (src === 'vost') ? 'tab-btn active' : 'tab-btn';
-      var q = searchInput.value.trim();
-      if (q) {
-        searchAnime(q);
-      }
-    }
 
     searchForm.onsubmit = function(e) {
       e.preventDefault();
@@ -297,49 +251,33 @@
       videoPlayer.load();
     }
 
-    function normalizeUrl(rawUrl, baseHost) {
+    function normalizeUrl(rawUrl) {
       if (!rawUrl) return '';
       if (rawUrl.indexOf('//') === 0) return 'https:' + rawUrl;
       if (rawUrl.indexOf('http') !== 0) {
-        return baseHost + (rawUrl.indexOf('/') === 0 ? '' : '/') + rawUrl;
+        return activeHost + (rawUrl.indexOf('/') === 0 ? '' : '/') + rawUrl;
       }
       return rawUrl;
     }
 
-    function searchAnime(query) {
-      stopPlayer();
-      playerSection.style.display = 'none';
-      resultsList.style.display = 'block';
-      resultsList.innerHTML = '';
-      statusText.style.display = 'block';
-      statusText.innerText = 'Поиск...';
-
-      if (currentSource === 'libria') {
-        searchLibria(query);
-      } else {
-        searchVost(query);
-      }
-    }
-
-    // --- ЛОГИКА ANILIBERTY ---
-    function libriaRequest(endpoint, onSuccess, onError) {
+    function apiRequest(endpoint, onSuccess, onError) {
       function tryHost(hostIndex) {
-        if (hostIndex >= LIBRIA_HOSTS.length) {
+        if (hostIndex >= HOSTS.length) {
           onError();
           return;
         }
-        var host = LIBRIA_HOSTS[hostIndex];
+        var currentHost = HOSTS[hostIndex];
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', host + '/api/v1' + endpoint, true);
+        xhr.open('GET', currentHost + '/api/v1' + endpoint, true);
         xhr.timeout = 5000;
         xhr.onreadystatechange = function() {
           if (xhr.readyState === 4) {
             if (xhr.status === 200) {
               try {
                 var data = JSON.parse(xhr.responseText);
-                activeLibriaHost = host;
+                activeHost = currentHost;
                 onSuccess(data);
-              } catch (e) {
+              } catch (err) {
                 tryHost(hostIndex + 1);
               }
             } else {
@@ -354,198 +292,106 @@
       tryHost(0);
     }
 
-    function searchLibria(query) {
-      libriaRequest('/app/search/releases?query=' + encodeURIComponent(query), function(data) {
-        var list = Array.isArray(data) ? data : (data.data || []);
-        if (!list || list.length === 0) {
-          statusText.innerText = 'Ничего не найдено в AniLiberty. Попробуйте вкладку AnimeVost.';
-          return;
-        }
-        statusText.style.display = 'none';
-        for (var i = 0; i < list.length; i++) {
-          (function(item) {
-            var posterSrc = '';
-            if (item.poster) {
-              var rawSrc = item.poster.src || (item.poster.optimized && item.poster.optimized.src) || '';
-              if (rawSrc) {
-                posterSrc = (rawSrc.indexOf('http') === 0) ? rawSrc : (LIBRIA_CDN + rawSrc);
-              }
-            }
-            var ruName = (item.name && item.name.main) ? item.name.main : 'Без названия';
-            var enName = (item.name && item.name.english) ? item.name.english : '';
-            var epCount = item.episodes_total || '?';
+    function searchAnime(query) {
+      stopPlayer();
+      playerSection.style.display = 'none';
+      resultsList.style.display = 'block';
+      resultsList.innerHTML = '';
+      statusText.style.display = 'block';
+      statusText.innerText = 'Поиск...';
 
-            addCard(posterSrc, ruName, enName, 'Серий: ' + epCount, function() {
-              loadLibriaDetails(item.id);
-            });
-          })(list[i]);
-        }
+      apiRequest('/app/search/releases?query=' + encodeURIComponent(query), function(data) {
+        var list = Array.isArray(data) ? data : (data.data || []);
+        renderResults(list);
       }, function() {
-        statusText.innerText = 'Сервер AniLiberty не отвечает.';
+        statusText.innerText = 'Сервер не отвечает. Проверьте интернет или VPN.';
       });
     }
 
-    function loadLibriaDetails(releaseId) {
+    function renderResults(list) {
+      if (!list || list.length === 0) {
+        statusText.innerText = 'Ничего не найдено. Попробуйте другое название.';
+        return;
+      }
+      statusText.style.display = 'none';
+
+      for (var i = 0; i < list.length; i++) {
+        (function(item) {
+          var card = document.createElement('div');
+          card.className = 'card';
+
+          var posterSrc = '';
+          if (item.poster) {
+            var rawSrc = item.poster.src || (item.poster.optimized && item.poster.optimized.src) || '';
+            if (rawSrc) {
+              posterSrc = (rawSrc.indexOf('http') === 0) ? rawSrc : (CDN_HOST + rawSrc);
+            }
+          }
+
+          var ruName = (item.name && item.name.main) ? item.name.main : 'Без названия';
+          var enName = (item.name && item.name.english) ? item.name.english : '';
+          var epCount = item.episodes_total || '?';
+
+          card.innerHTML =
+            '<img src="' + posterSrc + '" alt="">' +
+            '<div class="card-info">' +
+              '<div class="card-title">' + escapeHtml(ruName) + '</div>' +
+              '<div class="card-sub">' + escapeHtml(enName) + '</div>' +
+              '<div class="card-meta">Серий: ' + epCount + '</div>' +
+            '</div>';
+
+          card.onclick = function() {
+            loadReleaseDetails(item.id);
+          };
+
+          resultsList.appendChild(card);
+        })(list[i]);
+      }
+    }
+
+    function loadReleaseDetails(releaseId) {
       resultsList.style.display = 'none';
       statusText.style.display = 'block';
       statusText.innerText = 'Загрузка серий...';
-      libriaRequest('/anime/releases/' + releaseId, function(release) {
-        var episodes = release.episodes || [];
-        episodes.sort(function(a, b) { return parseFloat(a.ordinal) - parseFloat(b.ordinal); });
-        var formatted = [];
-        for (var i = 0; i < episodes.length; i++) {
-          var ep = episodes[i];
-          var url = ep.hls_1080 || ep.hls_720 || ep.hls_480 || '';
-          if (url) {
-            formatted.push({
-              title: ep.ordinal + ' серия',
-              url: normalizeUrl(url, activeLibriaHost),
-              type: 'hls'
-            });
-          }
-        }
-        var title = (release.name && release.name.main) ? release.name.main : 'Аниме';
-        openPlayerWithEpisodes(title, formatted);
+
+      apiRequest('/anime/releases/' + releaseId, function(release) {
+        openPlayer(release);
       }, function() {
-        statusText.innerText = 'Не удалось загрузить серии.';
+        statusText.innerText = 'Не удалось загрузить список серий.';
       });
     }
 
-    // --- ЛОГИКА ANIMEVOST ---
-    function searchVost(query) {
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', VOST_API + '/search', true);
-      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-      xhr.timeout = 6000;
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          if (xhr.status === 200) {
-            try {
-              var res = JSON.parse(xhr.responseText);
-              var list = res.data || [];
-              if (!list || list.length === 0) {
-                statusText.innerText = 'Ничего не найдено в AnimeVost. Попробуйте написать название по-русски.';
-                return;
-              }
-              statusText.style.display = 'none';
-              for (var i = 0; i < list.length; i++) {
-                (function(item) {
-                  var fullTitle = item.title || 'Без названия';
-                  var parts = fullTitle.split('/');
-                  var ruName = parts[0] ? parts[0].trim() : fullTitle;
-                  var enName = parts[1] ? parts[1].trim() : '';
-                  var posterSrc = item.urlImagePreview || '';
-                  if (posterSrc.indexOf('http://') === 0) {
-                    posterSrc = posterSrc.replace('http://', 'https://');
-                  }
-                  addCard(posterSrc, ruName, enName, item.year || 'AnimeVost', function() {
-                    loadVostPlaylist(item.id, ruName);
-                  });
-                })(list[i]);
-              }
-            } catch (e) {
-              statusText.innerText = 'Ошибка обработки ответа AnimeVost.';
-            }
-          } else {
-            statusText.innerText = 'Сервер AnimeVost недоступен (ошибка ' + xhr.status + ').';
-          }
-        }
-      };
-      xhr.ontimeout = function() { statusText.innerText = 'AnimeVost не отвечает.'; };
-      xhr.onerror = function() { statusText.innerText = 'Ошибка сети при подключении к AnimeVost.'; };
-      xhr.send('name=' + encodeURIComponent(query));
-    }
-
-    function loadVostPlaylist(animeId, title) {
-      resultsList.style.display = 'none';
-      statusText.style.display = 'block';
-      statusText.innerText = 'Загрузка плейлиста AnimeVost...';
-
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', VOST_API + '/playlist', true);
-      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-      xhr.timeout = 6000;
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          if (xhr.status === 200) {
-            try {
-              var list = JSON.parse(xhr.responseText);
-              if (!Array.isArray(list) || list.length === 0) {
-                statusText.innerText = 'Серии не найдены.';
-                return;
-              }
-              // Сортируем по названию серии
-              list.sort(function(a, b) {
-                var numA = parseFloat((a.name || '').replace(/[^\d.]/g, '')) || 0;
-                var numB = parseFloat((b.name || '').replace(/[^\d.]/g, '')) || 0;
-                return numA - numB;
-              });
-              var formatted = [];
-              for (var i = 0; i < list.length; i++) {
-                var ep = list[i];
-                var mp4Url = ep.hd || ep.std || '';
-                if (mp4Url) {
-                  if (mp4Url.indexOf('http://') === 0) {
-                    mp4Url = mp4Url.replace('http://', 'https://');
-                  }
-                  formatted.push({
-                    title: ep.name || ((i + 1) + ' серия'),
-                    url: mp4Url,
-                    type: 'mp4'
-                  });
-                }
-              }
-              openPlayerWithEpisodes(title, formatted);
-            } catch (e) {
-              statusText.innerText = 'Ошибка загрузки серий AnimeVost.';
-            }
-          } else {
-            statusText.innerText = 'Не удалось получить серии AnimeVost.';
-          }
-        }
-      };
-      xhr.ontimeout = function() { statusText.innerText = 'Таймаут загрузки серий.'; };
-      xhr.onerror = function() { statusText.innerText = 'Сетевая ошибка.'; };
-      xhr.send('id=' + encodeURIComponent(animeId));
-    }
-
-    // --- ОБЩИЙ ИНТЕРФЕЙС И ПЛЕЕР ---
-    function addCard(posterUrl, title, subTitle, metaText, onClick) {
-      var card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML =
-        '<img src="' + posterUrl + '" alt="">' +
-        '<div class="card-info">' +
-          '<div class="card-title">' + escapeHtml(title) + '</div>' +
-          '<div class="card-sub">' + escapeHtml(subTitle) + '</div>' +
-          '<div class="card-meta">' + escapeHtml(metaText) + '</div>' +
-        '</div>';
-      card.onclick = onClick;
-      resultsList.appendChild(card);
-    }
-
-    function openPlayerWithEpisodes(title, episodes) {
-      currentAnimeTitle = title;
-      currentEpisodes = episodes;
+    function openPlayer(release) {
+      currentRelease = release;
       statusText.style.display = 'none';
       playerSection.style.display = 'block';
       episodesList.innerHTML = '';
 
-      if (!episodes || episodes.length === 0) {
-        currentTitle.innerText = title + ' (Серии недоступны)';
+      var episodes = release.episodes || [];
+      var ruName = (release.name && release.name.main) ? release.name.main : 'Аниме';
+
+      if (episodes.length === 0) {
+        currentTitle.innerText = ruName + ' (Серии недоступны)';
         return;
       }
 
+      episodes.sort(function(a, b) {
+        return parseFloat(a.ordinal) - parseFloat(b.ordinal);
+      });
+
       for (var i = 0; i < episodes.length; i++) {
         (function(index) {
+          var ep = episodes[index];
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'ep-btn';
-          btn.innerText = episodes[index].title;
+          btn.innerText = ep.ordinal + ' серия';
           btn.setAttribute('data-idx', index);
+
           btn.onclick = function() {
             playEpisode(index);
           };
+
           episodesList.appendChild(btn);
         })(i);
       }
@@ -554,12 +400,22 @@
     }
 
     function playEpisode(index) {
-      var ep = currentEpisodes[index];
+      var ep = currentRelease.episodes[index];
       if (!ep) return;
 
-      currentTitle.innerText = currentAnimeTitle + ' — ' + ep.title;
-      directStreamLink.href = ep.url;
-      videoError.style.display = 'none';
+      var candidates = [];
+      if (ep.hls_1080) candidates.push(normalizeUrl(ep.hls_1080));
+      if (ep.hls_720) candidates.push(normalizeUrl(ep.hls_720));
+      if (ep.hls_480) candidates.push(normalizeUrl(ep.hls_480));
+
+      if (candidates.length === 0) {
+        videoError.style.display = 'block';
+        videoError.innerText = 'Видеопоток для этой серии отсутствует.';
+        return;
+      }
+
+      var ruName = (currentRelease.name && currentRelease.name.main) ? currentRelease.name.main : 'Аниме';
+      currentTitle.innerText = ruName + ' — Серия ' + ep.ordinal;
 
       var btns = episodesList.getElementsByTagName('button');
       for (var i = 0; i < btns.length; i++) {
@@ -570,45 +426,69 @@
         }
       }
 
+      tryPlayStream(candidates, 0, 0);
+    }
+
+    function tryPlayStream(candidates, qIndex, proxyIndex) {
+      if (qIndex >= candidates.length) {
+        videoError.style.display = 'block';
+        videoError.innerText = 'На ПК браузер блокирует поток по CORS. Включите расширение CORS Everywhere в Firefox (зелёный значок) и обновите серию.';
+        return;
+      }
+
+      var rawStreamUrl = candidates[qIndex];
+      var proxyPrefix = CORS_PROXIES[proxyIndex] || '';
+      var streamUrl = proxyPrefix ? (proxyPrefix + encodeURIComponent(rawStreamUrl)) : rawStreamUrl;
+
+      directStreamLink.href = rawStreamUrl;
+      videoError.style.display = 'none';
       stopPlayer();
 
-      // Если MP4 (AnimeVost) — играет напрямую во всех браузерах (ПК и iPad) без расширений
-      if (ep.type === 'mp4') {
-        videoPlayer.src = ep.url;
+      // Нативный плеер Apple (iPad / iOS 12)
+      if (videoPlayer.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
+        videoPlayer.src = rawStreamUrl;
         videoPlayer.load();
-        var p = videoPlayer.play();
-        if (p !== undefined) {
-          p.catch(function() {});
+        var playPromise = videoPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(function() {});
         }
         return;
       }
 
-      // Если HLS (.m3u8 от AniLiberty)
+      // Плеер для ПК (Firefox, Chrome, Edge)
       if (window.Hls && Hls.isSupported()) {
         hlsInstance = new Hls({
-          xhrSetup: function(xhr) { xhr.withCredentials = false; }
+          xhrSetup: function(xhr, url) {
+            xhr.withCredentials = false;
+            if (proxyPrefix && url.indexOf(proxyPrefix) !== 0 && url.indexOf('http') === 0) {
+              xhr.open('GET', proxyPrefix + encodeURIComponent(url), true);
+            }
+          }
         });
-        hlsInstance.loadSource(ep.url);
+        hlsInstance.loadSource(streamUrl);
         hlsInstance.attachMedia(videoPlayer);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
           videoPlayer.play();
         });
         hlsInstance.on(Hls.Events.ERROR, function(event, data) {
           if (data.fatal) {
-            videoError.style.display = 'block';
-            videoError.innerText = 'На ПК для AniLiberty нужно расширение CORS. Переключитесь сверху на вкладку «AnimeVost (ПК + iPad MP4)» — там работает без расширений!';
+            if (proxyIndex + 1 < CORS_PROXIES.length) {
+              tryPlayStream(candidates, qIndex, proxyIndex + 1);
+            } else {
+              tryPlayStream(candidates, qIndex + 1, 0);
+            }
           }
         });
       } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
-        videoPlayer.src = ep.url;
+        videoPlayer.src = rawStreamUrl;
         videoPlayer.load();
-        var playPromise = videoPlayer.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(function() {});
+        var p = videoPlayer.play();
+        if (p !== undefined) {
+          p.catch(function() {});
         }
       } else {
         videoError.style.display = 'block';
-        videoError.innerText = 'Плеер не поддерживается. Нажмите «Открыть видео» выше.';
+        videoError.innerText = 'Плеер не поддерживается. Нажмите «Открыть поток» выше.';
       }
     }
 
