@@ -239,7 +239,6 @@
   <script>
     var HOSTS = ['https://' + 'anilibria.top', 'https://' + 'aniliberty.top'];
     var CDN_HOST = 'https://' + 'cdn.anilibria.top';
-    var SHIKI_API = 'https://' + 'shikimori.one/api/animes';
     var CORS_PROXIES = [
       '',
       'https://' + 'corsproxy.io/?',
@@ -334,58 +333,22 @@
         return;
       }
 
-      kodikFrame.style.display = 'none';
-      kodikStatus.style.display = 'block';
-      kodikStatus.innerText = 'Поиск озвучек...';
-
       var searchName = '';
       if (currentRelease && currentRelease.name) {
-        searchName = currentRelease.name.english || currentRelease.name.main || '';
+        searchName = currentRelease.name.main || currentRelease.name.english || '';
       }
       if (!searchName) {
+        kodikFrame.style.display = 'none';
+        kodikStatus.style.display = 'block';
         kodikStatus.innerText = 'Не удалось определить название для поиска.';
         return;
       }
 
-      findKodikByTitle(searchName);
-    }
-
-    function findKodikByTitle(title) {
-      var xhrShiki = new XMLHttpRequest();
-      xhrShiki.open('GET', SHIKI_API + '?search=' + encodeURIComponent(title) + '&limit=1', true);
-      xhrShiki.timeout = 5000;
-      xhrShiki.onreadystatechange = function() {
-        if (xhrShiki.readyState === 4) {
-          var shikiId = '';
-          if (xhrShiki.status === 200) {
-            try {
-              var shikiList = JSON.parse(xhrShiki.responseText);
-              if (shikiList && shikiList.length > 0 && shikiList[0].id) {
-                shikiId = String(shikiList[0].id);
-              }
-            } catch (e) {}
-          }
-          requestKodikEmbed(shikiId, title);
-        }
-      };
-      xhrShiki.ontimeout = function() {
-        requestKodikEmbed('', title);
-      };
-      xhrShiki.onerror = function() {
-        requestKodikEmbed('', title);
-      };
-      xhrShiki.send();
-    }
-
-    function requestKodikEmbed(shikiId, fallbackTitle) {
-      if (shikiId) {
-        cachedKodikUrl = 'https://' + 'aniqit.com' + '/find-player?shikimoriID=' + encodeURIComponent(shikiId);
-        kodikStatus.style.display = 'none';
-        kodikFrame.style.display = 'block';
-        kodikFrame.src = cachedKodikUrl;
-      } else {
-        kodikStatus.innerText = 'Не удалось определить ID аниме для плеера Kodik.';
-      }
+      // Прямое открытие плеера Kodik по названию без запроса к заблокированному Shikimori
+      cachedKodikUrl = 'https://' + 'aniqit.com' + '/find-player?title=' + encodeURIComponent(searchName);
+      kodikStatus.style.display = 'none';
+      kodikFrame.style.display = 'block';
+      kodikFrame.src = cachedKodikUrl;
     }
 
     function stopPlayer() {
